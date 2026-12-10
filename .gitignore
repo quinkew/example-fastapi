@@ -3,3 +3,4 @@ venv/
 .env
 docker-compose-dev.yml
 .vscode
+.pytest_cache

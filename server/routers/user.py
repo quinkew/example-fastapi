@@ -1,37 +1,40 @@
-from .. import schemas, models, utils
-from fastapi import status, HTTPException, Depends, APIRouter
+from ..oauth2 import get_current_user
+from .. import schemas
+from fastapi import status, Depends, APIRouter
 from ..database import get_db
 from typing import List
 from sqlalchemy.orm import Session
+from ..cache import RedisCache, get_cache
+from ..service.user import UserService
+
 
 router = APIRouter(
     prefix='/users',
-    tags=['Users']
-)
+    tags=['Users'])
+
+
+def get_user_service(db:Session = Depends(get_db), cache: RedisCache = Depends(get_cache)) -> UserService:
+
+    return UserService(db, cache)
+
 
 @router.post("/", status_code=status.HTTP_201_CREATED, response_model=schemas.UserOut)
-def create_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
+def create_user(user: schemas.UserCreate, service: UserService = Depends(get_user_service)):
     
-    hashed_password = utils.hash_password(user.password)
-    user.password = hashed_password
-    new_user = models.User(**user.model_dump())
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
-
-    return new_user
+    return service.create_a_user(user)
 
 
 @router.get('/{id}', response_model=schemas.UserOut)
-def get_user(id: int, db: Session = Depends(get_db)):
-    user = db.query(models.User).filter(models.User.id == id).first()
-    if not user:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, 
-                            detail=f'user with {id} doesn`t exist')
+def get_user(id: int, service: UserService = Depends(get_user_service)):
 
-    return user
+    return service.get_a_user(id)
 
 @router.get('/', response_model=List[schemas.UserOut])
-def get_users(db: Session = Depends(get_db)):
-    users = db.query(models.User).all()
-    return users
+def get_users(service: UserService = Depends(get_user_service)):
+
+    return service.get_all_users()
+
+@router.delete('/delete_me', status_code=status.HTTP_204_NO_CONTENT)
+def delete_user(service: UserService = Depends(get_user_service), current_user: dict = Depends(get_current_user)):
+
+    return service.delete_a_user(current_user.id)

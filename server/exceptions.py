@@ -1,0 +1,17 @@
+class ServiceError(Exception):
+    """Метаклассс для переопределения последующими exceptions"""
+    status_code = 400
+    detail = 'Service error'
+
+class PostNotFound(ServiceError):
+    status_code = 404
+    detail = 'Post not found'
+
+class UserNotFound(ServiceError):
+    status_code = 404
+    detail = 'User not found'
+
+class NotAuthorizedUser(ServiceError):
+    status_code = 403
+    detail = 'Not Authorized to perform that action'
+

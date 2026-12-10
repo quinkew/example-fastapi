@@ -29,8 +29,18 @@ def test_login_user(client, test_user):
     ('wrongemail@gmail.com', 'test', 403),
     (None, 'test', 422),
     ('testclient@gmail.com', None, 422)
-])
+], ids=['first', 'second', 'third', 'fourth', 'fifth'])
 def test_incorrect_login(client, username, password, status_code):
     res = client.post('/login', data={'username': username,
                                        'password': password})
     assert res.status_code == status_code
+
+
+def test_delete_me(authorized_client):
+    res = authorized_client.delete('/users/delete_me')
+    assert res.status_code == 204
+
+
+def test_unauthorized_delete_me(client):
+    res = client.delete('/users/delete_me')
+    assert res.status_code == 401

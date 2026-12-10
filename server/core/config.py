@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     secret_key: str
     algorithm: str
     access_token_expire_minutes: str
+    redis_url: str
+    cache_ttl_seconds: int
 
     model_config = SettingsConfigDict(env_file='.env')
 

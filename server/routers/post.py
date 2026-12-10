@@ -1,90 +1,46 @@
-from .. import schemas, models, oauth2
-from fastapi import Response, status, HTTPException, Depends, APIRouter
+from .. import schemas
+from ..oauth2 import get_current_user
+from fastapi import status, Depends, APIRouter
 from ..database import get_db
+from ..service.post import PostService
 from typing import List, Optional
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from ..cache import RedisCache, get_cache
+
 
 router = APIRouter(
     prefix='/posts',
-    tags=['Posts']
-)
+    tags=['Posts'])
+
+
+def get_post_service(db:Session = Depends(get_db), cache: RedisCache = Depends(get_cache)) -> PostService:
+    
+    return PostService(db, cache)
 
 @router.get("/", response_model=List[schemas.PostOut])
-def get_posts(db: Session = Depends(get_db), limit: int = 10, skip: int = 0, search: Optional[str] = '', current_user: dict = Depends(oauth2.get_current_user)):  
-    
-    results = db.query(models.Post, func.count(models.Vote.post_id).label('votes')).join(
-        models.Vote, models.Vote.post_id == models.Post.id, isouter=True).group_by(
-            models.Post.id).filter(models.Post.title.contains(search)).limit(limit).offset(skip).all()
-    
-    posts = list() 
-    for post, votes in results:
-        posts.append({"Post": post, "votes": votes})
+def get_posts(service: PostService = Depends(get_post_service), limit: int = 10, skip: int = 0, search: Optional[str] = '', current_user: dict = Depends(get_current_user)):  
 
-    return posts
+    return service.get_all_posts(limit, skip, search)
 
 
 @router.post("/", status_code=status.HTTP_201_CREATED, response_model=schemas.PostResponse)
-def create_post(post: schemas.PostCreate, db: Session = Depends(get_db), current_user: dict = Depends(oauth2.get_current_user)):  
-    new_post = models.Post(owner_id = current_user.id, **post.model_dump())
+def create_post(post: schemas.PostCreate, service: PostService = Depends(get_post_service), current_user: dict = Depends(get_current_user)):  
     
-    db.add(new_post)
-    db.commit()
-    db.refresh(new_post)
-    
-    return new_post
+    return service.create(post, current_user.id)
 
 
 @router.get("/{id}", response_model=schemas.PostOut)
-def get_post(id: int, db: Session = Depends(get_db), current_user: dict = Depends(oauth2.get_current_user)):
-    post = db.query(models.Post).filter(models.Post.id == id).first()
-    
-    if not post:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, 
-                            detail=f"post with id: {id} was not found")
-    
-    if current_user.id != post.owner_id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, 
-                            detail= f'not authorized to perform requested action')
-    
-    votes = db.query(func.count(models.Vote.post_id)).filter(models.Vote.post_id == id).scalar()
+def get_post(id: int, service: PostService = Depends(get_post_service), current_user: dict = Depends(get_current_user)):
 
-    return {'Post': post, 'votes': votes}
+    return service.get_post_with_id(id)
 
 
-@router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT, )
-def delete_post(id: int, db: Session = Depends(get_db), current_user: dict = Depends(oauth2.get_current_user)):
-    post_query = db.query(models.Post).filter(models.Post.id == id)
-    post = post_query.first()
+@router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_post(id: int, service: PostService = Depends(get_post_service), current_user: dict = Depends(get_current_user)):
 
-    if post == None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
-                            detail= f"post with id: {id} does not exist")
-    
-    if current_user.id != post.owner_id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, 
-                            detail= f'not authorized to perform requested action')
-
-    post_query.delete(synchronize_session=False)
-    db.commit()
-
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
-    
+    service.delete_the_post(id, current_user.id)    # без return потому что сервис не должен затрагивать http слой
 
 @router.put("/{id}", response_model=schemas.PostResponse)
-def update_post(id: int, updated_post: schemas.PostUpdate, db: Session = Depends(get_db), current_user: dict = Depends(oauth2.get_current_user)):
-    post_query = db.query(models.Post).filter(models.Post.id == id)
-    post = post_query.first()
+def update_post(id: int, updated_post: schemas.PostUpdate, service: PostService = Depends(get_post_service), current_user: dict = Depends(get_current_user)):
 
-    if post == None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
-                            detail= f"post with id: {id} doesn`t exist")
-
-    if current_user.id != post.owner_id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, 
-                            detail= f'not authorized to perform requested action')
-
-    post_query.update(updated_post.model_dump(), synchronize_session=False)
-    db.commit()
-
-    return post_query.first()
+    return service.update_the_post(id, updated_post, current_user.id)

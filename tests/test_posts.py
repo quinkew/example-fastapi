@@ -30,7 +30,7 @@ def test_get_one_post(authorized_client, test_posts):
     ('awesome new title', 'awesome new content', True),
     ('awesome music style', 'awesome music', False),
     ('awesome news', 'newspaper news', True),
-])
+], ids = ['first', 'second', 'third'])
 def test_create_post(authorized_client, test_user, title, content, published):
     res = authorized_client.post('/posts/', json={'title': title, 
                                                   'content': content, 
