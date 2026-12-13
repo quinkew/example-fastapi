@@ -2,8 +2,11 @@ from sqlalchemy.orm import Session
 from typing import List
 from server.exceptions import UserNotFound
 from ..models import User
-from ..cache import RedisCache
+from ..cache import RedisCache, get_cache
 from .. import utils, schemas
+from fastapi import Depends
+from ..database import get_db
+
 
 class UserService:
     def __init__(self, db: Session, cache: RedisCache) -> None:
@@ -71,3 +74,6 @@ class UserService:
         self.cache.delete('users:all')
         self.db.commit()
         
+def get_user_service(db: Session = Depends(get_db), cache: RedisCache = Depends(get_cache)):
+    
+    return UserService(db, cache)

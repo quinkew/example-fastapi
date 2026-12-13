@@ -3,6 +3,12 @@ Python, FastAPI, Asyncio, PSQL, Redis, RabbitMQ, Docker, HTML, CSS, Linux.
 Полная документация будет доступна после установки репозитория.
 
 ## Как установить и запустить:
+### 1. Через Docker
+```
+docker compose up -d
+```
+### 2. Вручную 
+
 ```
 git clone https://github.com/quinkew/example-fastapi
 ```

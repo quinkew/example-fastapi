@@ -4,7 +4,9 @@ from ..models import Post, Vote
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from ..exceptions import PostNotFound, NotAuthorizedUser
-from ..cache import RedisCache
+from ..cache import RedisCache, get_cache
+from fastapi import Depends
+from ..database import get_db
 
 
 class PostService:
@@ -14,7 +16,7 @@ class PostService:
 
     def create(self, post_in: schemas.PostCreate, user_id: int) -> schemas.PostResponse:
         new_post = Post(owner_id = user_id, **post_in.model_dump())
-        
+
         self.db.add(new_post)
         self.db.commit()
         self.db.refresh(new_post)
@@ -22,10 +24,14 @@ class PostService:
         return new_post
 
     def get_post_with_id(self, post_find_id: int) -> schemas.PostOut:
-        post = self.db.query(Post).filter(Post.id == post_find_id).first()
-
-        if not post:
-            raise PostNotFound(f'post with id {post_find_id} wasn`t found')
+        key = f'posts:{post_find_id}'
+        post_data = self.cache.get(key)
+        if not post_data:
+            post = self.db.query(Post).filter(Post.id == post_find_id).first()
+            if not post:
+                raise PostNotFound(f'post with id {post_find_id} wasn`t found')
+            post_data = schemas.PostResponse.model_validate(post).model_dump(mode='json')
+            self.cache.set(key, post_data)
 
         votes = self.db.query(func.count(Vote.post_id)).filter(Vote.post_id == post_find_id).scalar()
 
@@ -43,6 +49,7 @@ class PostService:
         return posts
 
     def delete_the_post(self, post_delete_id: int, user_id: int) -> None:
+        key = f'posts:{post_delete_id}'
         post_query = self.db.query(Post).filter(Post.id == post_delete_id)
         post = post_query.first()
 
@@ -54,11 +61,12 @@ class PostService:
 
         post_query.delete(synchronize_session=False)
         self.db.commit() 
+        self.cache.delete(key)
 
         # без return потому что сервис не должен затрагивать http слой
 
-
     def update_the_post(self, post_update_id: int, updated_post:schemas.PostUpdate, user_id: int) -> schemas.PostResponse:
+        key = f'post:{post_update_id}'
         post_query = self.db.query(Post).filter(Post.id == post_update_id)
         post = post_query.first()
 
@@ -70,5 +78,10 @@ class PostService:
 
         post_query.update(updated_post.model_dump(), synchronize_session=False)
         self.db.commit()
+        self.cache.delete(key)
 
         return post_query.first()
+
+def get_post_service(db:Session = Depends(get_db), cache: RedisCache = Depends(get_cache)) -> PostService:
+    
+    return PostService(db, cache)
