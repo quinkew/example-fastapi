@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Решения команды</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eceff4;--surface:#fbfcfd;--text:#14202e;--muted:#5f6c7b;--line:#d5dbe3;
+  --accent:#1f3fd6;--accent-ink:#fff;--accent-soft:#dfe5fb;--danger:#c2362b;
+  --body:'Onest',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --head:'Unbounded','Onest',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f141b;--surface:#171e28;--text:#e8edf4;--muted:#93a0b0;--line:#2a3441;
+  --accent:#8ea4ff;--accent-ink:#0b1030;--accent-soft:#1c2650;--danger:#ff8c80;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 var(--body)}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{border:0;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+.btn:disabled{opacity:.6;cursor:wait}
+.in{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea.in{min-height:130px;resize:vertical}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+.err{color:var(--danger);font-size:14px;margin:12px 0 0;min-height:1.4em}
+
+/* вход */
+.auth{min-height:100vh;display:grid;place-items:center;padding:20px}
+.auth-in{width:min(400px,100%)}
+.auth h1{font:600 30px/1.1 var(--head);letter-spacing:-.03em;margin:0 0 8px}
+.auth .sub{color:var(--muted);margin:0 0 22px}
+.auth form{background:var(--surface);border-radius:14px;padding:6px 24px 24px}
+.auth .btn{width:100%;margin-top:16px}
+.switch{background:none;border:0;color:var(--accent);cursor:pointer;padding:0;font-weight:600;margin-top:14px}
+
+/* приложение */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top-in{max-width:1040px;margin:0 auto;padding:12px 20px;display:flex;gap:14px;align-items:center}
+.logo{font:600 17px var(--head);letter-spacing:-.02em;margin-right:auto}
+.search{flex:1;max-width:320px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.who{font-size:13px;color:var(--muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 20px 80px;display:grid;grid-template-columns:200px 1fr;gap:36px}
+.side h2{font:500 13px var(--head);margin:0 0 12px;color:var(--muted)}
+.filters{display:flex;flex-direction:column;gap:2px}
+.f{border:0;background:none;text-align:left;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--muted)}
+.f[aria-pressed=true]{background:var(--surface);color:var(--text);box-shadow:inset 3px 0 0 var(--accent)}
+.lead{margin:0 0 20px;color:var(--muted);max-width:60ch}
+.post{position:relative;display:grid;grid-template-columns:1fr auto;gap:4px 20px;padding:18px 18px 18px 22px;background:var(--surface);border-bottom:1px solid var(--line);cursor:pointer}
+.post:first-child{border-radius:12px 12px 0 0}.post:last-child{border-radius:0 0 12px 12px;border-bottom:0}.post:only-child{border-radius:12px}
+.post.mine::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--accent)}
+.post.mine:first-child::before{border-top-left-radius:12px}.post.mine:last-child::before{border-bottom-left-radius:12px}
+.post:hover{background:color-mix(in srgb,var(--surface) 92%,var(--accent))}
+.post h3{margin:0;font:600 18px/1.3 var(--body);letter-spacing:-.01em;overflow-wrap:anywhere}
+.post p{margin:2px 0 0;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}
+.meta .me{color:var(--accent);font-weight:600}
+.vote{grid-column:2;grid-row:1/4;align-self:center;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:transparent;cursor:pointer}
+.vote strong{font:600 18px var(--head)}
+.vote span{font-size:12px;color:var(--muted)}
+.vote[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.vote[aria-pressed=true] span{color:var(--text)}
+.more{display:block;margin:18px auto 0}
+.empty{padding:40px 20px;text-align:center;background:var(--surface);border-radius:12px;color:var(--muted)}
+.empty .btn{margin-top:12px}
+dialog{border:0;border-radius:14px;padding:0;background:var(--surface);color:var(--text);width:min(640px,calc(100% - 24px));max-height:calc(100% - 24px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(8,12,20,.55)}
+.dlg{padding:22px 24px 24px}
+.dlg h2{margin:6px 0 10px;font:600 22px/1.25 var(--body);letter-spacing:-.015em;overflow-wrap:anywhere}
+.dlg .body{white-space:pre-wrap;margin:0 0 18px;overflow-wrap:anywhere}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row.end{justify-content:flex-end;margin-top:18px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:20;max-width:calc(100% - 32px)}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media (max-width:760px){
+  .wrap{grid-template-columns:1fr;gap:18px;padding-top:18px}
+  .filters{flex-direction:row;gap:6px}
+  .f{border:1px solid var(--line)}
+  .f[aria-pressed=true]{box-shadow:none;border-color:var(--accent)}
+  .search,.who{display:none}
+  .post{grid-template-columns:1fr}.vote{grid-column:1;grid-row:auto;flex-direction:row;justify-content:center;gap:8px;margin-top:8px;align-self:start}
+}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+
+<section class="auth" id="auth" hidden><div class="auth-in">
+  <h1>Решения</h1>
+  <p class="sub">Команда предлагает идеи, обсуждает и поддерживает их голосами.</p>
+  <form id="authForm" novalidate>
+    <label for="em">Email</label>
+    <input class="in" id="em" type="email" autocomplete="email" required>
+    <label for="pw">Пароль</label>
+    <input class="in" id="pw" type="password" autocomplete="current-password" required>
+    <p class="err" id="authErr" role="alert"></p>
+    <button class="btn" id="authBtn" type="submit">Войти</button>
+    <button class="switch" id="authSwitch" type="button">Создать аккаунт</button>
+  </form>
+</div></section>
+
+<div id="app" hidden>
+  <header class="top"><div class="top-in">
+    <div class="logo">Решения</div>
+    <input class="search" id="q" type="search" placeholder="Поиск по постам" aria-label="Поиск по постам">
+    <span class="who" id="who"></span>
+    <button class="btn ghost" id="logout">Выйти</button>
+    <button class="btn" id="new">Новый пост</button>
+  </div></header>
+  <main class="wrap">
+    <aside class="side">
+      <h2>Показывать</h2>
+      <div class="filters" id="filters"></div>
+    </aside>
+    <section>
+      <p class="lead">Здесь команда предлагает и обсуждает решения. Поддержите идею голосом, чтобы она поднялась выше.</p>
+      <div id="feed"></div>
+      <button class="btn ghost more" id="more" hidden>Показать ещё</button>
+    </section>
+  </main>
+</div>
+
+<dialog id="detail"><div class="dlg" id="detailBody"></div></dialog>
+
+<dialog id="editor"><form class="dlg" id="form" method="dialog">
+  <h2 id="edTitle">Новый пост</h2>
+  <label for="t">Что предлагаете?</label>
+  <input class="in" id="t" required maxlength="120" placeholder="Например: ввести ретро раз в две недели">
+  <label for="b">Суть и аргументы</label>
+  <textarea class="in" id="b" required placeholder="Какую проблему решаем и что изменится для команды"></textarea>
+  <div class="row end">
+    <button type="button" class="btn ghost" id="cancel">Отмена</button>
+    <button type="submit" class="btn" id="save">Опубликовать</button>
+  </div>
+</form></dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ---------- Настройки ----------
+   baseUrl: null — сам выберет: тот же сервер, что отдал страницу;
+   при открытии файла двойным кликом — http://localhost:8000 (нужен CORS).
+   Демо без бэкенда: откройте страницу с ?demo=1 (любой email и пароль). */
+const CONFIG = { baseUrl: null };
+const PAGE = 10;
+const DEMO = new URLSearchParams(location.search).has('demo');
+const BASE = DEMO ? '' : (CONFIG.baseUrl ?? (location.protocol === 'file:' ? 'http://localhost:8000' : ''));
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k){try{return localStorage.getItem(k)}catch{return null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch{}},
+  del(k){try{localStorage.removeItem(k)}catch{}}
+};
+class ApiError extends Error{constructor(status,msg){super(msg);this.status=status;}}
+
+const S = {token:store.get('token'), email:store.get('email'), posts:[], skip:0, more:false,
+           q:'', mine:false, open:null, editId:null, mode:'login', seq:0};
+let voted = new Set();
+
+/* ---------- Слой данных ---------- */
+async function req(path,o={}){
+  if(DEMO) return fakeReq(path,o);
+  const headers={}; let body;
+  if(S.token) headers.Authorization='Bearer '+S.token;
+  if(o.json){headers['Content-Type']='application/json';body=JSON.stringify(o.json);}
+  if(o.form) body=new URLSearchParams(o.form);
+  let r;
+  try{ r=await fetch(BASE+path,{method:o.method||'GET',headers,body}); }
+  catch{ throw new ApiError(0,'Нет связи с сервером. Проверьте, что API запущен, и настройки CORS.'); }
+  if(r.status===401 && S.token && path!=='/login'){ logout(); throw new ApiError(401,'Сессия истекла. Войдите снова.'); }
+  if(!r.ok){
+    let msg='';
+    try{ const j=await r.json(); msg=typeof j.detail==='string'?j.detail:(j.detail||[]).map(x=>x.msg).join('; '); }catch{}
+    throw new ApiError(r.status,msg||('Ошибка '+r.status));
+  }
+  if(r.status===204) return null;
+  try{ return await r.json(); }catch{ return null; }
+}
+const norm = x => { const p=x.Post;
+  const s=/[zZ]|[+-]\d\d:?\d\d$/.test(p.created_at)?p.created_at:p.created_at+'Z';
+  return {id:p.id,title:p.title,content:p.content,author:p.owner.email,ts:Date.parse(s),votes:x.votes,mine:p.owner.email===S.email}; };
+
+/* ---------- Вспомогательное ---------- */
+function ago(ts){
+  const m=Math.round((Date.now()-ts)/6e4);
+  if(m<1) return 'только что'; if(m<60) return m+' мин назад';
+  const hh=Math.round(m/60); if(hh<24) return hh+' ч назад';
+  return Math.round(hh/24)+' дн назад';
+}
+const name = e => e.split('@')[0];
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800);}
+const saveVoted = () => store.set('voted:'+S.email,JSON.stringify([...voted]));
+
+/* ---------- Вход ---------- */
+function showAuth(){ $('#app').hidden=true; $('#auth').hidden=false; setMode('login'); }
+function setMode(m){
+  S.mode=m; $('#authErr').textContent='';
+  $('#authBtn').textContent = m==='login'?'Войти':'Зарегистрироваться';
+  $('#authSwitch').textContent = m==='login'?'Создать аккаунт':'У меня уже есть аккаунт';
+  $('#pw').autocomplete = m==='login'?'current-password':'new-password';
+}
+$('#authSwitch').addEventListener('click',()=>setMode(S.mode==='login'?'register':'login'));
+$('#authForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const email=$('#em').value.trim(), password=$('#pw').value;
+  if(!email||!password){ $('#authErr').textContent='Введите email и пароль'; return; }
+  const btn=$('#authBtn'); btn.disabled=true; $('#authErr').textContent='';
+  try{
+    if(S.mode==='register') await req('/users/',{method:'POST',json:{email,password}});
+    const t=await req('/login',{method:'POST',form:{username:email,password}});
+    S.token=t.access_token; S.email=email; store.set('token',S.token); store.set('email',email);
+    $('#pw').value=''; await enter();
+  }catch(err){
+    $('#authErr').textContent = err.status===403 ? 'Неверный email или пароль' : err.message;
+  }finally{ btn.disabled=false; }
+});
+function logout(){
+  S.token=null;S.email=null;S.posts=[];store.del('token');store.del('email');
+  $('#detail').open&&$('#detail').close(); showAuth();
+}
+$('#logout').addEventListener('click',logout);
+
+async function enter(){
+  try{ voted=new Set(JSON.parse(store.get('voted:'+S.email)||'[]')); }catch{ voted=new Set(); }
+  $('#auth').hidden=true; $('#app').hidden=false; $('#who').textContent=S.email;
+  S.q=''; $('#q').value=''; S.mine=false;
+  await load(true);
+}
+
+/* ---------- Лента ---------- */
+async function load(reset){
+  const id=++S.seq, skip=reset?0:S.skip;
+  try{
+    const data=await req('/posts/?'+new URLSearchParams({limit:PAGE,skip,search:S.q}));
+    if(id!==S.seq) return;
+    const items=data.map(norm);
+    S.posts=reset?items:S.posts.concat(items); S.skip=skip+items.length; S.more=items.length===PAGE;
+    render();
+  }catch(err){ if(id===S.seq && err.status!==401) toast(err.message); }
+}
+function render(){
+  $('#filters').innerHTML=[[false,'Все посты'],[true,'Мои посты']]
+    .map(([k,t])=>`<button class="f" data-mine="${k}" aria-pressed="${S.mine===k}">${t}</button>`).join('');
+  const list=S.posts.filter(p=>!S.mine||p.mine);
+  if(!list.length){
+    $('#feed').innerHTML=`<div class="empty">${S.q?'По этому запросу ничего не нашлось.':S.mine?'Вы ещё ничего не предлагали.':'Пока нет ни одного поста.'}<br><button class="btn" data-act="new">Предложить решение</button></div>`;
+  }else{
+    $('#feed').innerHTML=list.map(p=>`<article class="post ${p.mine?'mine':''}" data-id="${p.id}" tabindex="0" role="button" aria-label="Открыть: ${esc(p.title)}">
+      <h3>${esc(p.title)}</h3><p>${esc(p.content)}</p>
+      <div class="meta"><span class="${p.mine?'me':''}">${p.mine?'Вы':esc(name(p.author))}</span><span>${ago(p.ts)}</span></div>
+      <button class="vote" data-vote="${p.id}" aria-pressed="${voted.has(p.id)}" aria-label="Поддержать"><strong>${p.votes}</strong><span>${voted.has(p.id)?'вы за':'за'}</span></button>
+    </article>`).join('');
+  }
+  $('#more').hidden=!S.more;
+  if($('#detail').open) renderDetail();
+}
+function renderDetail(){
+  const p=S.posts.find(x=>x.id===S.open); if(!p){$('#detail').close();return;}
+  const v=voted.has(p.id);
+  $('#detailBody').innerHTML=`
+    <div class="meta" style="margin:0"><span class="${p.mine?'me':''}">${p.mine?'Вы':esc(p.author)}</span><span>${ago(p.ts)}</span></div>
+    <h2>${esc(p.title)}</h2>
+    <p class="body">${esc(p.content)}</p>
+    <div class="row">
+      <button class="btn ${v?'':'ghost'}" data-vote="${p.id}">${v?'Вы поддержали':'Поддержать'} · ${p.votes}</button>
+      ${p.mine?`<button class="btn ghost" data-act="edit" style="margin-left:auto">Изменить</button><button class="btn danger" data-act="del">Удалить</button>`:''}
+      <button class="btn ghost" data-act="close" ${p.mine?'':'style="margin-left:auto"'}>Закрыть</button>
+    </div>`;
+}
+
+/* ---------- Действия ---------- */
+async function toggleVote(id){
+  const p=S.posts.find(x=>x.id===id); if(!p) return; const was=voted.has(id);
+  try{
+    await req('/vote/',{method:'POST',json:{post_id:id,dir:was?0:1}});
+    if(was){voted.delete(id);p.votes--;}else{voted.add(id);p.votes++;}
+  }catch(e){
+    if(!was&&e.status===409) voted.add(id);
+    else if(was&&e.status===404) voted.delete(id);
+    else { toast(e.message); return; }
+  }
+  saveVoted(); render();
+}
+function openEditor(p){
+  S.editId=p?p.id:null;
+  $('#edTitle').textContent=p?'Изменить пост':'Новый пост';
+  $('#save').textContent=p?'Сохранить':'Опубликовать';
+  $('#t').value=p?p.title:''; $('#b').value=p?p.content:'';
+  $('#editor').showModal(); $('#t').focus();
+}
+$('#form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const title=$('#t').value.trim(), content=$('#b').value.trim(); if(!title||!content) return;
+  const btn=$('#save'); btn.disabled=true;
+  try{
+    if(S.editId){
+      await req('/posts/'+S.editId,{method:'PUT',json:{title,content,published:true}});
+      const p=S.posts.find(x=>x.id===S.editId); if(p){p.title=title;p.content=content;}
+      toast('Изменения сохранены'); render();
+    }else{
+      await req('/posts/',{method:'POST',json:{title,content,published:true}});
+      S.q=''; $('#q').value=''; S.mine=false; await load(true); toast('Пост опубликован');
+    }
+    $('#editor').close();
+  }catch(err){ toast(err.message); }
+  finally{ btn.disabled=false; }
+});
+let delArmed=false;
+async function removePost(btn){
+  if(!delArmed){ delArmed=true; btn.textContent='Точно удалить?'; setTimeout(()=>{delArmed=false;if(btn.isConnected)btn.textContent='Удалить';},3000); return; }
+  delArmed=false;
+  try{
+    await req('/posts/'+S.open,{method:'DELETE'});
+    S.posts=S.posts.filter(x=>x.id!==S.open); $('#detail').close(); render(); toast('Пост удалён');
+  }catch(err){ toast(err.status===403?'Удалять можно только свои посты':err.message); }
+}
+
+document.addEventListener('click',e=>{
+  const f=e.target.closest('[data-mine]'); if(f){S.mine=f.dataset.mine==='true';render();return;}
+  const v=e.target.closest('[data-vote]'); if(v){e.stopPropagation();toggleVote(+v.dataset.vote);return;}
+  const a=e.target.closest('[data-act]');
+  if(a){
+    const k=a.dataset.act;
+    if(k==='new') openEditor(null);
+    if(k==='close') $('#detail').close();
+    if(k==='edit'){ const p=S.posts.find(x=>x.id===S.open); $('#detail').close(); openEditor(p); }
+    if(k==='del') removePost(a);
+    return;
+  }
+  const card=e.target.closest('.post');
+  if(card){S.open=+card.dataset.id;renderDetail();$('#detail').showModal();}
+});
+document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('post')){e.preventDefault();e.target.click();} });
+let qt; $('#q').addEventListener('input',e=>{ clearTimeout(qt); qt=setTimeout(()=>{S.q=e.target.value.trim();load(true);},300); });
+$('#new').addEventListener('click',()=>openEditor(null));
+$('#more').addEventListener('click',()=>load(false));
+$('#cancel').addEventListener('click',()=>$('#editor').close());
+for(const id of ['detail','editor']) $('#'+id).addEventListener('click',e=>{if(e.target.id===id)e.target.close();});
+
+/* ---------- Демо-режим (?demo=1): имитация вашего API в памяти ---------- */
+const F={seq:10,users:['anna@team.dev','max@team.dev'],by:{},posts:(()=>{
+  const h=3600e3,n=Date.now();
+  return [
+    {id:1,title:'Пятница без встреч',content:'Закрываем пятницу от созвонов: только фокусная работа и асинхронные обсуждения.\nПробуем месяц и смотрим на скорость закрытия задач.',owner:'anna@team.dev',ts:n-3*h,v:7},
+    {id:2,title:'Минимум два апрува на ревью',content:'Часть изменений уходит в main с одним апрувом. Предлагаю два для всего, что трогает БД и очереди.',owner:'max@team.dev',ts:n-24*h,v:4},
+    {id:3,title:'RabbitMQ для фоновых задач',content:'Отправку уведомлений и тяжёлые отчёты выносим из запроса в очередь. Это разгрузит API и упростит ретраи.',owner:'anna@team.dev',ts:n-96*h,v:11},
+    {id:4,title:'Ретро раз в две недели',content:'Короткая встреча на 30 минут: что получилось, что мешало, что меняем.',owner:'max@team.dev',ts:n-140*h,v:3}
+  ];})()};
+async function fakeReq(path,o={}){
+  await new Promise(r=>setTimeout(r,120));
+  const u=new URL(path,'http://x'), p=u.pathname, m=o.method||'GET';
+  const me=S.token&&S.token.startsWith('demo:')?S.token.slice(5):null;
+  if(p==='/login'){ if(!o.form.username||!o.form.password) throw new ApiError(403,'Invalid Credentials'); return {access_token:'demo:'+o.form.username,token_type:'bearer'}; }
+  if(p==='/users/'){ if(F.users.includes(o.json.email)) throw new ApiError(409,'Пользователь с таким email уже существует'); F.users.push(o.json.email); return {id:F.users.length,email:o.json.email}; }
+  if(!me) throw new ApiError(401,'Not authenticated');
+  const out=x=>({Post:{id:x.id,title:x.title,content:x.content,published:true,created_at:new Date(x.ts).toISOString(),owner_id:1,owner:{id:1,email:x.owner}},votes:x.v});
+  if(p==='/posts/'&&m==='GET'){
+    const q=(u.searchParams.get('search')||'').toLowerCase(), lim=+u.searchParams.get('limit'), sk=+u.searchParams.get('skip');
+    return F.posts.filter(x=>!q||(x.title+x.content).toLowerCase().includes(q)).sort((a,b)=>b.ts-a.ts).slice(sk,sk+lim).map(out);
+  }
+  if(p==='/posts/'&&m==='POST'){ const x={id:F.seq++,title:o.json.title,content:o.json.content,owner:me,ts:Date.now(),v:0}; F.posts.push(x); return out(x).Post; }
+  const mm=p.match(/^\/posts\/(\d+)$/);
+  if(mm){
+    const x=F.posts.find(y=>y.id==mm[1]); if(!x) throw new ApiError(404,'Пост не найден');
+    if(x.owner!==me) throw new ApiError(403,'Not authorized to perform requested action');
+    if(m==='PUT'){ x.title=o.json.title; x.content=o.json.content; return out(x).Post; }
+    if(m==='DELETE'){ F.posts=F.posts.filter(y=>y!==x); return null; }
+  }
+  if(p==='/vote/'){
+    const x=F.posts.find(y=>y.id===o.json.post_id); if(!x) throw new ApiError(404,'Пост не найден');
+    const k=x.id+':'+me, has=F.by[k];
+    if(o.json.dir===1){ if(has) throw new ApiError(409,'Вы уже голосовали'); F.by[k]=1; x.v++; }
+    else{ if(!has) throw new ApiError(404,'Голос не найден'); delete F.by[k]; x.v--; }
+    return {message:'ok'};
+  }
+  throw new ApiError(404,'Not found');
+}
+
+/* ---------- Старт ---------- */
+if(S.token&&S.email) enter(); else showAuth();
+</script>
+</body>
+</html>

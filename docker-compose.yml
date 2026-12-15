@@ -1,6 +1,6 @@
 services:
   api:
-    build: .
+    image: quinkew/first-docker:v1.2
     depends_on:
       - postgres
       - redis
@@ -9,7 +9,7 @@ services:
     env_file:
       - ./.env
     environment:
-      - DATABASE_HOSTNAME=${DATABASE_HOSTNAME}
+      - DATABASE_HOSTNAME=${DATABASE_DOCKER_HOSTNAME}
       - DATABASE_PORT=${DATABASE_PORT}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - DATABASE_NAME=${DATABASE_NAME}
@@ -17,7 +17,7 @@ services:
       - SECRET_KEY=${SECRET_KEY}
       - ALGORITHM=${ALGORITHM}
       - ACCESS_TOKEN_EXPIRE_MINUTES=${ACCESS_TOKEN_EXPIRE_MINUTES}
-      - REDIS_URL=${REDIS_DCOKER_URL}
+      - REDIS_URL=${REDIS_DOCKER_URL}
       - CACHE_TTL_SECONDS=${CACHE_TTL_SECONDS}
   postgres:
     image: postgres:17-alpine

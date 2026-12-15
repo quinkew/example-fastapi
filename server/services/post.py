@@ -1,8 +1,9 @@
 from typing import List, Optional
+from ..repositories.post import PostRepository
+from ..repositories.vote import VoteRepository
 from .. import schemas
-from ..models import Post, Vote
+from ..models import Post
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 from ..exceptions import PostNotFound, NotAuthorizedUser
 from ..cache import RedisCache, get_cache
 from fastapi import Depends
@@ -10,38 +11,32 @@ from ..database import get_db
 
 
 class PostService:
-    def __init__(self, db: Session, cache: RedisCache) -> None:
-        self.db = db
+    def __init__(self, post_repo: PostRepository, vote_repo: VoteRepository, cache: RedisCache) -> None:
+        self.post_repo = post_repo
+        self.vote_repo = vote_repo
         self.cache = cache
 
     def create(self, post_in: schemas.PostCreate, user_id: int) -> schemas.PostResponse:
         new_post = Post(owner_id = user_id, **post_in.model_dump())
-
-        self.db.add(new_post)
-        self.db.commit()
-        self.db.refresh(new_post)
-        
+        self.post_repo.create(new_post)
         return new_post
 
     def get_post_with_id(self, post_find_id: int) -> schemas.PostOut:
         key = f'posts:{post_find_id}'
         post_data = self.cache.get(key)
-        if not post_data:
-            post = self.db.query(Post).filter(Post.id == post_find_id).first()
-            if not post:
+        if post_data is None:
+            post = self.post_repo.get_by_id(post_find_id)
+            if post is None:
                 raise PostNotFound(f'post with id {post_find_id} wasn`t found')
             post_data = schemas.PostResponse.model_validate(post).model_dump(mode='json')
             self.cache.set(key, post_data)
 
-        votes = self.db.query(func.count(Vote.post_id)).filter(Vote.post_id == post_find_id).scalar()
+        votes = self.vote_repo.count_for_post(post_find_id)
 
-        return {'Post': post, 'votes': votes}
+        return {'Post': post_data, 'votes': votes}
 
     def get_all_posts(self, limit:int, skip: int, search:Optional[str]) -> List[schemas.PostOut]:
-        results = self.db.query(Post, func.count(Vote.post_id).label('votes')).join(
-            Vote, Vote.post_id == Post.id, isouter=True).group_by(Post.id).filter(
-                Post.title.contains(search)).limit(limit).offset(skip).all()
-        
+        results = self.post_repo.get_all_with_votes(limit, skip, search)
         posts = list()
         for post, votes in results:
             posts.append({'Post': post, 'votes': votes})
@@ -50,8 +45,7 @@ class PostService:
 
     def delete_the_post(self, post_delete_id: int, user_id: int) -> None:
         key = f'posts:{post_delete_id}'
-        post_query = self.db.query(Post).filter(Post.id == post_delete_id)
-        post = post_query.first()
+        post = self.post_repo.get_by_id(post_delete_id)
 
         if not post:
             raise PostNotFound(f'post with id {post_delete_id} wasn`t found')
@@ -59,16 +53,14 @@ class PostService:
         if user_id != post.owner_id:
             raise NotAuthorizedUser()
 
-        post_query.delete(synchronize_session=False)
-        self.db.commit() 
+        self.post_repo.delete(post)
         self.cache.delete(key)
 
         # без return потому что сервис не должен затрагивать http слой
 
     def update_the_post(self, post_update_id: int, updated_post:schemas.PostUpdate, user_id: int) -> schemas.PostResponse:
         key = f'post:{post_update_id}'
-        post_query = self.db.query(Post).filter(Post.id == post_update_id)
-        post = post_query.first()
+        post = self.post_repo.get_by_id(post_update_id)
 
         if post == None:
             raise PostNotFound('post with id {post_update_id} wasn`t found')
@@ -76,12 +68,11 @@ class PostService:
         if user_id != post.owner_id:
             raise NotAuthorizedUser()
 
-        post_query.update(updated_post.model_dump(), synchronize_session=False)
-        self.db.commit()
+        self.post_repo.update(post, **updated_post.model_dump(exclude_unset=True))
         self.cache.delete(key)
 
-        return post_query.first()
+        return post
 
 def get_post_service(db:Session = Depends(get_db), cache: RedisCache = Depends(get_cache)) -> PostService:
     
-    return PostService(db, cache)
+    return PostService(PostRepository(db), VoteRepository(db), cache)

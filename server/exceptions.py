@@ -1,7 +1,10 @@
 class ServiceError(Exception):
     """Метаклассс для переопределения последующими exceptions"""
-    status_code = 400
-    detail = 'Service error'
+    status_code = 500
+    detail = 'Internal error'
+
+    def __init__(self, detail: str | None = None):
+       self.detail = detail or self.detail 
 
 class PostNotFound(ServiceError):
     status_code = 404
