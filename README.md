@@ -1,5 +1,5 @@
 # Постараюсь сделать проект со всем своим стеком
-Python, FastAPI, Asyncio, PSQL, Redis, RabbitMQ, Docker, HTML, CSS, Linux.
+Python, FastAPI, Asyncio, PSQL, Redis, RabbitMQ, Docker, HTML, CSS, Linux, Grafana, Prometheus, Loki
 Полная документация будет доступна после установки репозитория.
 
 ## Как установить и запустить:

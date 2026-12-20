@@ -9,3 +9,7 @@ def setup_middlewares(app:FastAPI) -> None:
         allow_methods=['*'],
         allow_headers=['*']
     )
+    # app.add_middleware(
+    #     LokiLoggingMiddleware,
+    #     exclude_paths=['/metrics']
+    # )
